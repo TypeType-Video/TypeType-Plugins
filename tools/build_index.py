@@ -19,6 +19,8 @@ import tomllib
 import urllib.request
 from datetime import datetime
 
+from plugin_icon import IconError, head_commit, pinned_icon
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TIERS = {"official": ["official", "integrations"], "community": ["community"]}
 ID_RE = re.compile(r"^[a-z0-9]+(\.[a-z0-9-]+){2,}$")
@@ -92,7 +94,7 @@ def build_entry(path: pathlib.Path, tier: str, args, local) -> dict:
         except tomllib.TOMLDecodeError as err:
             raise EntryError(f"not valid TOML: {err}")
     known = {"id", "name", "description", "category", "repository", "author", "license", "homepage", "link",
-             "versions"}
+             "icon", "versions"}
     if unknown := set(e) - known:
         raise EntryError(f"unknown fields: {', '.join(sorted(unknown))}")
     for field in ("id", "name", "description", "category", "repository", "author", "license"):
@@ -120,7 +122,7 @@ def build_entry(path: pathlib.Path, tier: str, args, local) -> dict:
             raise EntryError("an integration is an official entry with a link and no versions")
         if "link" not in entry:
             raise EntryError("an integration needs a link")
-        return entry
+        return with_icon(entry, repo, head_commit(repo), e.get("icon"))
     if e["category"] != "service":
         raise EntryError("category must be service or integration")
     versions = e.get("versions") or []
@@ -128,6 +130,18 @@ def build_entry(path: pathlib.Path, tier: str, args, local) -> dict:
         raise EntryError('versions must list at least one [[versions]] version = "x.y.z"')
     releases = [build_release(e["id"], repo, str(v["version"]), tier, args, local) for v in versions]
     entry["versions"] = sorted(releases, key=lambda r: [int(x) for x in r["version"].split(".")], reverse=True)
+    return with_icon(entry, repo, entry["versions"][0]["commit"] or head_commit(repo), e.get("icon"))
+
+
+def with_icon(entry: dict, repo: str, commit: str, path) -> dict:
+    if path is not None and (not isinstance(path, str) or not path.endswith(".png")):
+        raise EntryError("icon must be the path of a .png file in the repository")
+    try:
+        icon = pinned_icon(repo, commit, path)
+    except IconError as err:
+        raise EntryError(str(err))
+    if icon:
+        entry["icon"] = icon
     return entry
 
 

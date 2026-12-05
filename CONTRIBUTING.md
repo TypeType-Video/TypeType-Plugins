@@ -21,6 +21,10 @@
 
    The id is a reversed domain name you control or your GitHub account (`io.github.you.myservice`). The license is
    an SPDX id from the free licenses listed in `tools/build_index.py`.
+
+   To show an icon in the catalog, put a square PNG named `icon.png` at the root of your repository: 64 to 512
+   pixels wide, at most 64 KiB. SVG is refused, because it can carry scripts. For another path, add
+   `icon = "path/to/icon.png"`. The index pins the icon at the commit of your newest release.
 3. Run `python3 tools/build_index.py --tool path/to/typetype-plugin` and commit the generated files with your entry.
 4. Open a pull request. The CI runs the same checks; I review the entry and the hosts your plugin asks for.
 
