@@ -1,0 +1,34 @@
+clone:
+  git:
+    image: woodpeckerci/plugin-git:2.10.0@sha256:0f06b03ec33137b556c77538563f66c400339052d0c5199d4c3ad1a2a37e1964
+    settings:
+      depth: 1
+
+when:
+  - event: push
+    branch: main
+  - event: pull_request
+  - event: manual
+  - event: cron
+
+# A pull request is checked against its target branch and a push against the commit before it, so only new entries
+# and versions reach the GitHub API: a pull request from a fork gets no token. Manual and cron runs check everything.
+steps:
+  - name: index
+    image: golang:1.27.4-alpine3.24@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+    commands:
+      - apk add --no-cache git python3 github-cli
+      - git clone --depth 1 --branch dev https://github.com/TypeType-Video/TypeType-Server-Go /tmp/server
+      - (cd /tmp/server && CGO_ENABLED=0 go build -o /tmp/typetype-plugin ./cmd/typetype-plugin)
+      - |
+        set -eu
+        case "$${CI_PIPELINE_EVENT}" in
+          pull_request) ref="refs/heads/$${CI_COMMIT_TARGET_BRANCH}" ;;
+          push) ref="$${CI_PREV_COMMIT_SHA:-}" ;;
+          *) ref="" ;;
+        esac
+        reuse=""
+        if [ -n "$$ref" ] && git fetch -q --depth 1 origin "$$ref"; then
+          reuse="--reuse=$$(git rev-parse FETCH_HEAD)"
+        fi
+        python3 -B tools/build_index.py --tool /tmp/typetype-plugin --check $$reuse
