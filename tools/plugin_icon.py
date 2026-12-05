@@ -3,11 +3,10 @@
 An icon is a square PNG, 64 to 512 pixels wide and at most 64 KiB. SVG is refused: it can carry scripts.
 """
 
-import base64
 import hashlib
-import json
 import struct
-import subprocess
+
+import github
 
 MAX_ICON = 64 << 10
 MIN_SIDE, MAX_SIDE = 64, 512
@@ -42,19 +41,17 @@ def check_png(data: bytes):
 
 
 def read_file(repo: str, commit: str, path: str) -> bytes | None:
-    res = subprocess.run(["gh", "api", f"repos/{repo}/contents/{path}?ref={commit}"], capture_output=True, text=True)
-    if res.returncode != 0:
-        if "Not Found" in res.stdout + res.stderr:
-            return None
-        raise IconError(f"could not read {path}: {(res.stderr or res.stdout).strip().splitlines()[-1:]}")
-    info = json.loads(res.stdout)
-    if info.get("type") != "file" or info.get("encoding") != "base64":
-        raise IconError(f"{path} is not a file")
-    return base64.b64decode(info["content"])
+    try:
+        return github.raw(repo, commit, path, MAX_ICON)
+    except github.GitHubError as err:
+        raise IconError(str(err))
 
 
 def head_commit(repo: str) -> str:
-    res = subprocess.run(["gh", "api", f"repos/{repo}/commits/HEAD", "--jq", ".sha"], capture_output=True, text=True)
-    if res.returncode != 0 or not res.stdout.strip():
+    try:
+        sha = github.commit(repo, "HEAD")
+    except github.GitHubError as err:
+        raise IconError(str(err))
+    if not sha:
         raise IconError(f"could not read the latest commit of {repo}")
-    return res.stdout.strip()
+    return sha

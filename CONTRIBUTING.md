@@ -26,6 +26,8 @@
    pixels wide, at most 64 KiB. SVG is refused, because it can carry scripts. For another path, add
    `icon = "path/to/icon.png"`. The index pins the icon at the commit of your newest release.
 3. Run `python3 tools/build_index.py --tool path/to/typetype-plugin` and commit the generated files with your entry.
+   It needs Python 3.11 or newer, git, and the [GitHub CLI](https://cli.github.com) to check the build attestation;
+   no GitHub login is needed.
 4. Open a pull request. The CI runs the same checks; I review the entry and the hosts your plugin asks for.
 
 For a new version, add a `[[versions]]` block with the new version and run the build again. Keep the older

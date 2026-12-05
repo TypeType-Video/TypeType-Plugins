@@ -16,9 +16,11 @@ import subprocess
 import sys
 import tempfile
 import tomllib
-import urllib.request
+import urllib.error
 from datetime import datetime
 
+import github
+from base_index import BaseIndex
 from plugin_icon import IconError, head_commit, pinned_icon
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -44,7 +46,7 @@ def main() -> int:
     ap.add_argument("--check", action="store_true", help="fail if the generated files are not up to date")
     ap.add_argument("--local", action="append", default=[], metavar="ID@VERSION=FILE:URL",
                     help="use a local build instead of the GitHub release, for testing an index before a release")
-    ap.add_argument("--allow-private", action="store_true", help="accept private repositories, for local tests")
+    ap.add_argument("--reuse", metavar="REV", help="keep what the index at this git revision already checked")
     ap.add_argument("--out", type=pathlib.Path, help="write only the index files, into this directory")
     args = ap.parse_args()
     local = {}
@@ -52,14 +54,15 @@ def main() -> int:
         key, _, rest = spec.partition("=")
         path, _, url = rest.partition(":")
         local[key] = (pathlib.Path(path), url)
+    base = BaseIndex(ROOT, args.reuse)
     out, errors = {}, []
     for tier, dirs in TIERS.items():
         plugins = []
         for d in dirs:
             for f in sorted((ROOT / d).glob("*.toml")):
                 try:
-                    plugins.append(build_entry(f, tier, args, local))
-                except EntryError as e:
+                    plugins.append(build_entry(f, tier, args, local, base))
+                except (EntryError, IconError, github.GitHubError) as e:
                     errors.append(f"{f.relative_to(ROOT)}: {e}")
         out[tier] = sorted(plugins, key=lambda p: p["id"])
     seen = {}
@@ -87,7 +90,7 @@ def main() -> int:
     return 0
 
 
-def build_entry(path: pathlib.Path, tier: str, args, local) -> dict:
+def build_entry(path: pathlib.Path, tier: str, args, local, base: BaseIndex) -> dict:
     with path.open("rb") as fh:
         try:
             e = tomllib.load(fh)
@@ -104,13 +107,15 @@ def build_entry(path: pathlib.Path, tier: str, args, local) -> dict:
         raise EntryError("id must be a reversed domain name, such as org.example.myservice")
     if path.stem != e["id"].rsplit(".", 1)[-1]:
         raise EntryError(f"the file must be named {e['id'].rsplit('.', 1)[-1]}.toml")
+    if not local and (prev := base.unchanged(path, tier, e["id"])):
+        return prev
     if e["license"] not in FREE_LICENSES:
         raise EntryError(f"license {e['license']} is not in the accepted free licenses")
     m = REPO_RE.match(e["repository"])
     if not m:
         raise EntryError("repository must be https://github.com/<owner>/<repo>")
     repo = m.group(1)
-    check_repository(repo, e["license"], args.allow_private)
+    check_repository(repo, e["license"])
     entry = {k: e[k] for k in ("id", "name", "description", "category", "repository", "author", "license")}
     for k in ("homepage", "link"):
         if e.get(k):
@@ -128,7 +133,8 @@ def build_entry(path: pathlib.Path, tier: str, args, local) -> dict:
     versions = e.get("versions") or []
     if not versions or not all(isinstance(v, dict) and VERSION_RE.match(str(v.get("version", ""))) for v in versions):
         raise EntryError('versions must list at least one [[versions]] version = "x.y.z"')
-    releases = [build_release(e["id"], repo, str(v["version"]), tier, args, local) for v in versions]
+    checked = base.releases(tier, e["id"], e["repository"])
+    releases = [build_release(e["id"], repo, str(v["version"]), tier, args, local, checked) for v in versions]
     entry["versions"] = sorted(releases, key=lambda r: [int(x) for x in r["version"].split(".")], reverse=True)
     return with_icon(entry, repo, entry["versions"][0]["commit"] or head_commit(repo), e.get("icon"))
 
@@ -145,17 +151,19 @@ def with_icon(entry: dict, repo: str, commit: str, path) -> dict:
     return entry
 
 
-def check_repository(repo: str, license_id: str, allow_private: bool):
-    info = gh_json(f"repos/{repo}")
-    if info.get("private") and not allow_private:
-        raise EntryError(f"{repo} is private; the source of a listed plugin must be public")
+def check_repository(repo: str, license_id: str):
+    info = github.api(f"repos/{repo}")
+    if info is None or info.get("private"):
+        raise EntryError(f"{repo} is not a public repository; the source of a listed plugin must be public")
     spdx = ((info.get("license") or {}).get("spdx_id") or "").removesuffix("-only").removesuffix("-or-later")
     if spdx and license_id.removesuffix("-only").removesuffix("-or-later") != spdx:
         raise EntryError(f"{repo} is licensed {spdx} on GitHub, not {license_id}")
 
 
-def build_release(plugin_id: str, repo: str, version: str, tier: str, args, local) -> dict:
+def build_release(plugin_id: str, repo: str, version: str, tier: str, args, local, checked: dict) -> dict:
     tag = f"v{version}"
+    if f"{plugin_id}@{version}" not in local and version in checked:
+        return checked[version]
     with tempfile.TemporaryDirectory() as tmp:
         if f"{plugin_id}@{version}" in local:
             path, url = local[f"{plugin_id}@{version}"]
@@ -164,18 +172,22 @@ def build_release(plugin_id: str, repo: str, version: str, tier: str, args, loca
             if tier != "official":
                 raise EntryError("a community plugin is always checked from its GitHub release")
         else:
-            rel = gh_json(f"repos/{repo}/releases/tags/{tag}")
+            rel = github.api(f"repos/{repo}/releases/tags/{tag}")
+            if rel is None:
+                raise EntryError(f"{repo} has no release {tag}")
             wasm = [a for a in rel.get("assets", []) if a["name"].endswith(".wasm")]
             if len(wasm) != 1:
                 raise EntryError(f"release {tag} of {repo} must have exactly one .wasm file")
             url = wasm[0]["browser_download_url"]
             data = download(url)
-            commit = tag_commit(repo, tag)
+            commit = github.commit(repo, f"refs/tags/{tag}")
+            if not commit:
+                raise EntryError(f"{repo} has no tag {tag}")
             published = int(datetime.fromisoformat(rel["published_at"].replace("Z", "+00:00")).timestamp() * 1000)
         path = pathlib.Path(tmp) / "plugin.wasm"
         path.write_bytes(data)
         if commit:
-            attestation = verify_attestation(path, repo, commit)
+            attestation = verify_attestation(path, repo, commit, hashlib.sha256(data).hexdigest())
         manifest = json.loads(run([args.tool, "validate", str(path)]))["manifest"]
         if manifest.get("id") != plugin_id or manifest.get("version") != version:
             raise EntryError(f"{tag}: the plugin says {manifest.get('id')} {manifest.get('version')}")
@@ -187,8 +199,14 @@ def build_release(plugin_id: str, repo: str, version: str, tier: str, args, loca
     return release
 
 
-def verify_attestation(path: pathlib.Path, repo: str, commit: str) -> str:
-    out = json.loads(run(["gh", "attestation", "verify", str(path), "--repo", repo, "--format", "json"]))
+def verify_attestation(path: pathlib.Path, repo: str, commit: str, sha256: str) -> str:
+    bundles = github.attestation_bundles(repo, sha256)
+    if not bundles:
+        raise EntryError(f"{repo} has no build attestation for this file")
+    bundle = path.with_name("attestations.jsonl")
+    bundle.write_text("".join(json.dumps(b) + "\n" for b in bundles))
+    out = json.loads(run(["gh", "attestation", "verify", str(path), "--repo", repo, "--bundle", str(bundle),
+                          "--format", "json"]))
     for att in out:
         cert = att.get("verificationResult", {}).get("signature", {}).get("certificate", {})
         if cert.get("sourceRepositoryDigest") == commit and cert.get("sourceRepositoryURI") == f"https://github.com/{repo}":
@@ -196,24 +214,13 @@ def verify_attestation(path: pathlib.Path, repo: str, commit: str) -> str:
     raise EntryError(f"no build attestation ties this file to {repo} at {commit}")
 
 
-def tag_commit(repo: str, tag: str) -> str:
-    obj = gh_json(f"repos/{repo}/git/ref/tags/{tag}")["object"]
-    if obj["type"] == "tag":
-        obj = gh_json(f"repos/{repo}/git/tags/{obj['sha']}")["object"]
-    return obj["sha"]
-
-
-def gh_json(path: str) -> dict:
-    return json.loads(run(["gh", "api", path]))
-
-
 def download(url: str) -> bytes:
-    if not url.startswith("https://"):
-        raise EntryError(f"{url} is not https")
-    with urllib.request.urlopen(url, timeout=60) as res:
-        data = res.read(MAX_WASM + 1)
-    if len(data) > MAX_WASM:
-        raise EntryError(f"{url} is over {MAX_WASM >> 20} MB")
+    try:
+        data = github.fetch(url, MAX_WASM)
+    except urllib.error.HTTPError as err:
+        raise EntryError(f"could not download {url}: {err.code}")
+    if data is None:
+        raise EntryError(f"{url} does not exist")
     return data
 
 
