@@ -1,0 +1,8 @@
+id = "video.typetype.kodi"
+name = "Kodi"
+description = "Watch your TypeType server from Kodi: sign in with a code, subscriptions, search, history and playback."
+category = "integration"
+repository = "https://github.com/TypeType-Video/TypeType-Kodi"
+author = "Priveetee"
+license = "GPL-3.0-only"
+link = "https://github.com/TypeType-Video/TypeType-Kodi#install"
