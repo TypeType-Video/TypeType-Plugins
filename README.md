@@ -1,4 +1,10 @@
-# TypeType Plugins
+<div align="center">
+  <img src="https://raw.githubusercontent.com/TypeType-Video/TypeType/main/assets/banner.svg" alt="TypeType" width="100%">
+  <h1>TypeType Plugins</h1>
+  <p>The list of plugins a TypeType server can install.</p>
+</div>
+
+You want to know the current position of TypeType about AI ? Go check [this](https://github.com/TypeType-Video/TypeType/blob/dev/AI_TRANSPARENCY.md).
 
 The plugin index of [TypeType](https://github.com/TypeType-Video). A TypeType server reads it to show its admin a
 catalog of plugins to install.
