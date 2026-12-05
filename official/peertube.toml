@@ -4,7 +4,7 @@ description = "Videos, channels and comments from the PeerTube instances you cho
 category = "service"
 repository = "https://github.com/TypeType-Video/TypeType-Plugin-PeerTube"
 author = "Priveetee"
-license = "GPL-3.0-only"
+license = "AGPL-3.0-only"
 
 [[versions]]
 version = "1.0.0"
