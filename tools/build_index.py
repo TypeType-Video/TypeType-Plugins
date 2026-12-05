@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+"""Builds index/official.json, index/community.json and the plugin tables of README.md from the entry files.
+
+Every release of a service plugin is checked before it is listed: a public repository under a free license, a
+GitHub release with one .wasm file, a build attestation that ties that file to the tagged commit, a manifest the
+TypeType engine accepts with the entry id and version, and manifest tests that pass. The index pins the sha256 and
+commit, so a server installs exactly what was checked here.
+"""
+
+import argparse
+import hashlib
+import json
+import pathlib
+import re
+import subprocess
+import sys
+import tempfile
+import tomllib
+import urllib.request
+from datetime import datetime
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+TIERS = {"official": ["official", "integrations"], "community": ["community"]}
+ID_RE = re.compile(r"^[a-z0-9]+(\.[a-z0-9-]+){2,}$")
+VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
+REPO_RE = re.compile(r"^https://github\.com/([A-Za-z0-9-]+/[A-Za-z0-9._-]+)$")
+FREE_LICENSES = {
+    "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later", "AGPL-3.0-only", "AGPL-3.0-or-later",
+    "LGPL-2.1-only", "LGPL-2.1-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later", "MPL-2.0", "EUPL-1.2", "MIT",
+    "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD", "Unlicense",
+}
+MAX_WASM = 32 << 20
+
+
+class EntryError(Exception):
+    pass
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--tool", default="typetype-plugin", help="path to the typetype-plugin command")
+    ap.add_argument("--check", action="store_true", help="fail if the generated files are not up to date")
+    ap.add_argument("--local", action="append", default=[], metavar="ID@VERSION=FILE:URL",
+                    help="use a local build instead of the GitHub release, for testing an index before a release")
+    ap.add_argument("--allow-private", action="store_true", help="accept private repositories, for local tests")
+    ap.add_argument("--out", type=pathlib.Path, help="write only the index files, into this directory")
+    args = ap.parse_args()
+    local = {}
+    for spec in args.local:
+        key, _, rest = spec.partition("=")
+        path, _, url = rest.partition(":")
+        local[key] = (pathlib.Path(path), url)
+    out, errors = {}, []
+    for tier, dirs in TIERS.items():
+        plugins = []
+        for d in dirs:
+            for f in sorted((ROOT / d).glob("*.toml")):
+                try:
+                    plugins.append(build_entry(f, tier, args, local))
+                except EntryError as e:
+                    errors.append(f"{f.relative_to(ROOT)}: {e}")
+        out[tier] = sorted(plugins, key=lambda p: p["id"])
+    seen = {}
+    for tier, plugins in out.items():
+        for p in plugins:
+            if p["id"] in seen:
+                errors.append(f"{p['id']} is listed twice ({seen[p['id']]} and {tier})")
+            seen[p["id"]] = tier
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        return 1
+    index_dir = args.out or ROOT / "index"
+    files = {index_dir / f"{tier}.json": render_index(plugins) for tier, plugins in out.items()}
+    if not args.out:
+        files[ROOT / "README.md"] = render_readme((ROOT / "README.md").read_text(), out)
+    stale = [p for p, text in files.items() if not p.exists() or p.read_text() != text]
+    if args.check:
+        for p in stale:
+            print(f"{p} is not up to date: run tools/build_index.py", file=sys.stderr)
+        return 1 if stale else 0
+    for p in stale:
+        p.parent.mkdir(exist_ok=True)
+        p.write_text(files[p])
+        print(f"wrote {p}")
+    return 0
+
+
+def build_entry(path: pathlib.Path, tier: str, args, local) -> dict:
+    with path.open("rb") as fh:
+        try:
+            e = tomllib.load(fh)
+        except tomllib.TOMLDecodeError as err:
+            raise EntryError(f"not valid TOML: {err}")
+    known = {"id", "name", "description", "category", "repository", "author", "license", "homepage", "link",
+             "versions"}
+    if unknown := set(e) - known:
+        raise EntryError(f"unknown fields: {', '.join(sorted(unknown))}")
+    for field in ("id", "name", "description", "category", "repository", "author", "license"):
+        if not isinstance(e.get(field), str) or not e[field].strip():
+            raise EntryError(f"{field} is required")
+    if not ID_RE.match(e["id"]):
+        raise EntryError("id must be a reversed domain name, such as org.example.myservice")
+    if path.stem != e["id"].rsplit(".", 1)[-1]:
+        raise EntryError(f"the file must be named {e['id'].rsplit('.', 1)[-1]}.toml")
+    if e["license"] not in FREE_LICENSES:
+        raise EntryError(f"license {e['license']} is not in the accepted free licenses")
+    m = REPO_RE.match(e["repository"])
+    if not m:
+        raise EntryError("repository must be https://github.com/<owner>/<repo>")
+    repo = m.group(1)
+    check_repository(repo, e["license"], args.allow_private)
+    entry = {k: e[k] for k in ("id", "name", "description", "category", "repository", "author", "license")}
+    for k in ("homepage", "link"):
+        if e.get(k):
+            if not str(e[k]).startswith("https://"):
+                raise EntryError(f"{k} must be an https link")
+            entry[k] = e[k]
+    if e["category"] == "integration":
+        if tier != "official" or e.get("versions"):
+            raise EntryError("an integration is an official entry with a link and no versions")
+        if "link" not in entry:
+            raise EntryError("an integration needs a link")
+        return entry
+    if e["category"] != "service":
+        raise EntryError("category must be service or integration")
+    versions = e.get("versions") or []
+    if not versions or not all(isinstance(v, dict) and VERSION_RE.match(str(v.get("version", ""))) for v in versions):
+        raise EntryError('versions must list at least one [[versions]] version = "x.y.z"')
+    releases = [build_release(e["id"], repo, str(v["version"]), tier, args, local) for v in versions]
+    entry["versions"] = sorted(releases, key=lambda r: [int(x) for x in r["version"].split(".")], reverse=True)
+    return entry
+
+
+def check_repository(repo: str, license_id: str, allow_private: bool):
+    info = gh_json(f"repos/{repo}")
+    if info.get("private") and not allow_private:
+        raise EntryError(f"{repo} is private; the source of a listed plugin must be public")
+    spdx = ((info.get("license") or {}).get("spdx_id") or "").removesuffix("-only").removesuffix("-or-later")
+    if spdx and not license_id.startswith(spdx):
+        raise EntryError(f"{repo} is licensed {spdx} on GitHub, not {license_id}")
+
+
+def build_release(plugin_id: str, repo: str, version: str, tier: str, args, local) -> dict:
+    tag = f"v{version}"
+    with tempfile.TemporaryDirectory() as tmp:
+        if f"{plugin_id}@{version}" in local:
+            path, url = local[f"{plugin_id}@{version}"]
+            data = path.read_bytes()
+            commit, published, attestation = "", 0, ""
+            if tier != "official":
+                raise EntryError("a community plugin is always checked from its GitHub release")
+        else:
+            rel = gh_json(f"repos/{repo}/releases/tags/{tag}")
+            wasm = [a for a in rel.get("assets", []) if a["name"].endswith(".wasm")]
+            if len(wasm) != 1:
+                raise EntryError(f"release {tag} of {repo} must have exactly one .wasm file")
+            url = wasm[0]["browser_download_url"]
+            data = download(url)
+            commit = tag_commit(repo, tag)
+            published = int(datetime.fromisoformat(rel["published_at"].replace("Z", "+00:00")).timestamp() * 1000)
+        path = pathlib.Path(tmp) / "plugin.wasm"
+        path.write_bytes(data)
+        if commit:
+            attestation = verify_attestation(path, repo, commit)
+        manifest = json.loads(run([args.tool, "validate", str(path)]))["manifest"]
+        if manifest.get("id") != plugin_id or manifest.get("version") != version:
+            raise EntryError(f"{tag}: the plugin says {manifest.get('id')} {manifest.get('version')}")
+        run([args.tool, "test", str(path)])
+    release = {"version": version, "api": manifest["api"], "wasm": url, "sha256": hashlib.sha256(data).hexdigest(),
+               "commit": commit, "publishedAt": published, "manifest": manifest}
+    if attestation:
+        release["attestation"] = attestation
+    return release
+
+
+def verify_attestation(path: pathlib.Path, repo: str, commit: str) -> str:
+    out = json.loads(run(["gh", "attestation", "verify", str(path), "--repo", repo, "--format", "json"]))
+    for att in out:
+        cert = att.get("verificationResult", {}).get("signature", {}).get("certificate", {})
+        if cert.get("sourceRepositoryDigest") == commit and cert.get("sourceRepositoryURI") == f"https://github.com/{repo}":
+            return f"https://github.com/{repo}/attestations"
+    raise EntryError(f"no build attestation ties this file to {repo} at {commit}")
+
+
+def tag_commit(repo: str, tag: str) -> str:
+    obj = gh_json(f"repos/{repo}/git/ref/tags/{tag}")["object"]
+    if obj["type"] == "tag":
+        obj = gh_json(f"repos/{repo}/git/tags/{obj['sha']}")["object"]
+    return obj["sha"]
+
+
+def gh_json(path: str) -> dict:
+    return json.loads(run(["gh", "api", path]))
+
+
+def download(url: str) -> bytes:
+    if not url.startswith("https://"):
+        raise EntryError(f"{url} is not https")
+    with urllib.request.urlopen(url, timeout=60) as res:
+        data = res.read(MAX_WASM + 1)
+    if len(data) > MAX_WASM:
+        raise EntryError(f"{url} is over {MAX_WASM >> 20} MB")
+    return data
+
+
+def run(cmd: list[str]) -> str:
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0:
+        raise EntryError(f"{' '.join(cmd[:3])}: {(res.stderr or res.stdout).strip().splitlines()[-1:]}")
+    return res.stdout
+
+
+def render_index(plugins: list[dict]) -> str:
+    return json.dumps({"version": 1, "plugins": plugins}, indent=2, ensure_ascii=False) + "\n"
+
+
+def render_readme(readme: str, out: dict) -> str:
+    def table(rows):
+        if not rows:
+            return "None yet.\n"
+        lines = ["| Name | Description | Latest | Source |", "| --- | --- | --- | --- |"]
+        for p in rows:
+            latest = p["versions"][0]["version"] if p.get("versions") else "-"
+            lines.append(f"| {p['name']} | {p['description']} | {latest} | [{p['repository'].removeprefix('https://github.com/')}]({p['repository']}) |")
+        return "\n".join(lines) + "\n"
+
+    services = [p for p in out["official"] if p["category"] == "service"]
+    integrations = [p for p in out["official"] if p["category"] == "integration"]
+    body = (f"### Official services\n\n{table(services)}\n### Official integrations\n\n{table(integrations)}\n"
+            f"### Community services\n\n{table(out['community'])}")
+    start, end = "<!-- plugins:start -->\n", "<!-- plugins:end -->"
+    head, _, rest = readme.partition(start)
+    _, _, tail = rest.partition(end)
+    return f"{head}{start}{body}{end}{tail}"
+
+
+if __name__ == "__main__":
+    sys.exit(main())
