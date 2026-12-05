@@ -1,0 +1,36 @@
+# TypeType Plugins
+
+The plugin index of [TypeType](https://github.com/TypeType-Video). A TypeType server reads it to show its admin a
+catalog of plugins to install.
+
+- **Official** plugins are written and maintained by me. A server lists them by default.
+- **Community** plugins are written by other people. I only list them; I do not write or maintain them, and they
+  are not official TypeType plugins. A server lists them only after its admin enables the community index and
+  accepts the warning.
+
+This repository holds links and checks, never plugin code. Each entry is one TOML file that points at a public
+repository; `index/official.json` and `index/community.json` are generated from these files and pin the exact
+file, hash and commit of every listed release.
+
+## How a plugin is checked
+
+Before a release is listed, the index CI checks that:
+
+- the repository is public and under a free license;
+- the release has exactly one `.wasm` file;
+- a GitHub build attestation ties that file to the tagged commit of that repository;
+- the TypeType engine accepts its manifest, with the same id and version as the entry;
+- the manifest tests pass.
+
+A server then checks the sha256 again before it runs anything, asks its admin to approve every host the plugin
+wants to reach, and runs it in a sandbox. See the TypeType documentation for the full security model.
+
+## Plugins
+
+<!-- plugins:start -->
+<!-- plugins:end -->
+
+## Add your plugin
+
+Start from [TypeType-Plugin-Template](https://github.com/TypeType-Video/TypeType-Plugin-Template), then open a pull
+request that adds one file to `community/`. See [CONTRIBUTING.md](CONTRIBUTING.md).
