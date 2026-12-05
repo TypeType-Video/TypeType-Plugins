@@ -26,7 +26,7 @@ VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
 REPO_RE = re.compile(r"^https://github\.com/([A-Za-z0-9-]+/[A-Za-z0-9._-]+)$")
 FREE_LICENSES = {
     "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later", "AGPL-3.0-only", "AGPL-3.0-or-later",
-    "LGPL-2.1-only", "LGPL-2.1-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later", "MPL-2.0", "EUPL-1.2", "MIT",
+    "LGPL-2.1-only", "LGPL-2.1-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later", "MPL-2.0", "EUPL-1.2", "MIT", "MIT-0",
     "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD", "Unlicense",
 }
 MAX_WASM = 32 << 20
@@ -136,7 +136,7 @@ def check_repository(repo: str, license_id: str, allow_private: bool):
     if info.get("private") and not allow_private:
         raise EntryError(f"{repo} is private; the source of a listed plugin must be public")
     spdx = ((info.get("license") or {}).get("spdx_id") or "").removesuffix("-only").removesuffix("-or-later")
-    if spdx and not license_id.startswith(spdx):
+    if spdx and license_id.removesuffix("-only").removesuffix("-or-later") != spdx:
         raise EntryError(f"{repo} is licensed {spdx} on GitHub, not {license_id}")
 
 
