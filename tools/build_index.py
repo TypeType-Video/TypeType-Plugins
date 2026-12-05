@@ -21,7 +21,7 @@ from datetime import datetime
 
 import github
 from base_index import BaseIndex
-from plugin_icon import IconError, head_commit, pinned_icon
+from plugin_icon import DEFAULT_PATH, IconError, head_commit, pinned_icon
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TIERS = {"official": ["official", "integrations"], "community": ["community"]}
@@ -127,7 +127,7 @@ def build_entry(path: pathlib.Path, tier: str, args, local, base: BaseIndex) -> 
             raise EntryError("an integration is an official entry with a link and no versions")
         if "link" not in entry:
             raise EntryError("an integration needs a link")
-        return with_icon(entry, repo, head_commit(repo), e.get("icon"))
+        return with_icon(entry, repo, integration_commit(e["id"], repo, e.get("icon")), e.get("icon"))
     if e["category"] != "service":
         raise EntryError("category must be service or integration")
     versions = e.get("versions") or []
@@ -149,6 +149,19 @@ def with_icon(entry: dict, repo: str, commit: str, path) -> dict:
     if icon:
         entry["icon"] = icon
     return entry
+
+
+def integration_commit(plugin_id: str, repo: str, path) -> str:
+    """An integration has no release, so its icon stays at the commit the index already pins and a later commit to
+    its repository does not make the index stale. Only an integration without that pin takes the latest commit."""
+    index = ROOT / "index" / "official.json"
+    prefix = f"https://raw.githubusercontent.com/{repo}/"
+    for p in json.loads(index.read_text()).get("plugins", []) if index.exists() else []:
+        url = (p.get("icon") or {}).get("url", "")
+        commit, _, pinned = url.removeprefix(prefix).partition("/")
+        if p["id"] == plugin_id and url.startswith(prefix) and pinned == (path or DEFAULT_PATH):
+            return commit
+    return head_commit(repo)
 
 
 def check_repository(repo: str, license_id: str):
