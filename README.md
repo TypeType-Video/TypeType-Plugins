@@ -34,6 +34,21 @@ wants to reach, and runs it in a sandbox. See the TypeType documentation for the
 ## Plugins
 
 <!-- plugins:start -->
+### Official services
+
+| Name | Description | Latest | Source |
+| --- | --- | --- | --- |
+| PeerTube | Videos, channels and comments from the PeerTube instances you choose, including what they federate. | 1.0.0 | [TypeType-Video/TypeType-Plugin-PeerTube](https://github.com/TypeType-Video/TypeType-Plugin-PeerTube) |
+
+### Official integrations
+
+| Name | Description | Latest | Source |
+| --- | --- | --- | --- |
+| Kodi | Watch your TypeType server from Kodi: sign in with a code, subscriptions, search, history and playback. | - | [TypeType-Video/TypeType-Kodi](https://github.com/TypeType-Video/TypeType-Kodi) |
+
+### Community services
+
+None yet.
 <!-- plugins:end -->
 
 ## Add your plugin

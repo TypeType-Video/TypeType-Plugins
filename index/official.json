@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "plugins": [
+    {
+      "id": "video.typetype.kodi",
+      "name": "Kodi",
+      "description": "Watch your TypeType server from Kodi: sign in with a code, subscriptions, search, history and playback.",
+      "category": "integration",
+      "repository": "https://github.com/TypeType-Video/TypeType-Kodi",
+      "author": "Priveetee",
+      "license": "GPL-3.0-only",
+      "link": "https://github.com/TypeType-Video/TypeType-Kodi#install",
+      "icon": {
+        "url": "https://raw.githubusercontent.com/TypeType-Video/TypeType-Kodi/51f1d3da616b86287484cac961c91679f77641cd/icon.png",
+        "sha256": "172d2cc49cf17fd33e57324c840b7abbcaff11e4855646082ac06b040c6db602"
+      }
+    },
+    {
+      "id": "video.typetype.peertube",
+      "name": "PeerTube",
+      "description": "Videos, channels and comments from the PeerTube instances you choose, including what they federate.",
+      "category": "service",
+      "repository": "https://github.com/TypeType-Video/TypeType-Plugin-PeerTube",
+      "author": "Priveetee",
+      "license": "AGPL-3.0-only",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "api": 1,
+          "wasm": "https://github.com/TypeType-Video/TypeType-Plugin-PeerTube/releases/download/v1.0.0/peertube.wasm",
+          "sha256": "fbc3d8fb3c24741879d674ac4a0d8a8ceb57a55ae29a64aaa9e841e0a296e271",
+          "commit": "4d69a653599fa0749c555472d80cc7e63737e8b0",
+          "publishedAt": 1796508135000,
+          "manifest": {
+            "id": "video.typetype.peertube",
+            "version": "1.0.0",
+            "api": 1,
+            "name": "PeerTube",
+            "description": "Videos, channels and comments from the PeerTube instances you choose, including what they federate.",
+            "license": "AGPL-3.0-only",
+            "homepage": "https://github.com/TypeType-Video/TypeType-Plugin-PeerTube",
+            "capabilities": [
+              "search",
+              "video",
+              "channel",
+              "comments",
+              "trending"
+            ],
+            "network": {
+              "fetch": [
+                "setting:instances"
+              ],
+              "media": [
+                "*"
+              ],
+              "urls": [
+                "setting:instances"
+              ]
+            },
+            "settings": [
+              {
+                "key": "instances",
+                "label": "Instances",
+                "description": "Host names of the PeerTube instances to use, such as framatube.org. Each one also shows the videos it federates.",
+                "type": "list",
+                "default": [
+                  "framatube.org",
+                  "tilvids.com"
+                ]
+              }
+            ],
+            "tests": [
+              {
+                "function": "search",
+                "input": {
+                  "query": "peertube"
+                },
+                "nonEmpty": true
+              },
+              {
+                "function": "trending",
+                "input": {},
+                "nonEmpty": true
+              }
+            ]
+          },
+          "attestation": "https://github.com/TypeType-Video/TypeType-Plugin-PeerTube/attestations"
+        }
+      ],
+      "icon": {
+        "url": "https://raw.githubusercontent.com/TypeType-Video/TypeType-Plugin-PeerTube/4d69a653599fa0749c555472d80cc7e63737e8b0/icon.png",
+        "sha256": "302cdc36fa883f7c88567ce3a45b6dd774cc5397e87ba7104c4dac4200b891fd"
+      }
+    }
+  ]
+}
