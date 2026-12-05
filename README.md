@@ -40,3 +40,8 @@ wants to reach, and runs it in a sandbox. See the TypeType documentation for the
 
 Start from [TypeType-Plugin-Template](https://github.com/TypeType-Video/TypeType-Plugin-Template), then open a pull
 request that adds one file to `community/`. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+The index and its tools are under [MIT-0](LICENSE): use them for anything, no attribution needed. Each listed plugin
+keeps its own license, shown in its entry.

@@ -29,3 +29,5 @@ versions listed: a server that runs an older TypeType may still need them.
 
 What I do not accept: closed source, a build that is not attested, a plugin that asks for more hosts than its
 service needs, or one that works around a service's paywall or account rules.
+
+By adding an entry, you agree to release it under [MIT-0](LICENSE), like the rest of this index.
