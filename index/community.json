@@ -81,15 +81,15 @@
       "homepage": "https://github.com/tellur1an/typetype-plugin-rumble",
       "versions": [
         {
-          "version": "0.1.1",
+          "version": "0.1.2",
           "api": 1,
-          "wasm": "https://github.com/tellur1an/typetype-plugin-rumble/releases/download/v0.1.1/plugin.wasm",
-          "sha256": "887b6edf03b0ad9d35f41450d7f018afec4fa259bff2a56273bf2e877d87672c",
-          "commit": "fc352c9c688a2031156d00a496d96b5b78071d40",
-          "publishedAt": 1796659787000,
+          "wasm": "https://github.com/tellur1an/typetype-plugin-rumble/releases/download/v0.1.2/plugin.wasm",
+          "sha256": "41a031957960af157b96eff5e03642b6583b95764396f5601420c91b006822a5",
+          "commit": "ecf942ecdc640a4ef1ff8fc85ae39687e675513f",
+          "publishedAt": 1796660696000,
           "manifest": {
             "id": "com.tellur1an.rumble",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "api": 1,
             "name": "Rumble",
             "description": "Rumble videos, livestreams, channels, and search.",
@@ -98,7 +98,8 @@
             "capabilities": [
               "search",
               "video",
-              "channel"
+              "channel",
+              "trending"
             ],
             "network": {
               "fetch": [
@@ -117,6 +118,11 @@
             },
             "tests": [
               {
+                "function": "trending",
+                "input": {},
+                "nonEmpty": true
+              },
+              {
                 "function": "search",
                 "input": {
                   "query": "news"
@@ -129,7 +135,7 @@
         }
       ],
       "icon": {
-        "url": "https://raw.githubusercontent.com/tellur1an/typetype-plugin-rumble/fc352c9c688a2031156d00a496d96b5b78071d40/icon.png",
+        "url": "https://raw.githubusercontent.com/tellur1an/typetype-plugin-rumble/ecf942ecdc640a4ef1ff8fc85ae39687e675513f/icon.png",
         "sha256": "f0f1fc68affad05a88891a93a58754c884bb7ab92977190357858a28b3eafb39"
       }
     }

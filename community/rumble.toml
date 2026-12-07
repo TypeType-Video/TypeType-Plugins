@@ -8,4 +8,4 @@ license = "MIT"
 homepage = "https://github.com/tellur1an/typetype-plugin-rumble"
 
 [[versions]]
-version = "0.1.1"
+version = "0.1.2"
