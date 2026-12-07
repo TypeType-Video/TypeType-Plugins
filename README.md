@@ -48,7 +48,10 @@ wants to reach, and runs it in a sandbox. See the TypeType documentation for the
 
 ### Community services
 
-None yet.
+| Name | Description | Latest | Source |
+| --- | --- | --- | --- |
+| Kick | Kick livestreams, VODs, clips, and channels. | 0.1.1 | [tellur1an/typetype-plugin-kick](https://github.com/tellur1an/typetype-plugin-kick) |
+| Rumble | Rumble videos, livestreams, channels, and search. | 0.1.1 | [tellur1an/typetype-plugin-rumble](https://github.com/tellur1an/typetype-plugin-rumble) |
 <!-- plugins:end -->
 
 ## Add your plugin
