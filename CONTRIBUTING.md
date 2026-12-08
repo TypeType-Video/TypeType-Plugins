@@ -28,12 +28,12 @@
 3. Run `python3 tools/build_index.py --tool path/to/typetype-plugin` and commit the generated files with your entry.
    It needs Python 3.11 or newer, git, and the [GitHub CLI](https://cli.github.com) to check the build attestation;
    no GitHub login is needed.
-4. Open a pull request. The CI runs the same checks; I review the entry and the hosts your plugin asks for.
+4. Open a pull request. The CI runs the same checks; I check the entry.
 
 For a new version, add a `[[versions]]` block with the new version and run the build again. Keep the older
 versions listed: a server that runs an older TypeType may still need them.
 
-What I do not accept: closed source, a build that is not attested, a plugin that asks for more hosts than its
-service needs, or one that works around a service's paywall or account rules.
+What I do not accept: closed source, a build that is not attested, or a plugin that works around a service's
+paywall or account rules.
 
 By adding an entry, you agree to release it under [MIT-0](LICENSE), like the rest of this index.
