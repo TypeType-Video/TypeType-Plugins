@@ -1,0 +1,11 @@
+id = "com.tellur1an.rumble"
+name = "Rumble"
+description = "Rumble videos, livestreams, channels, and search."
+category = "service"
+repository = "https://github.com/tellur1an/typetype-plugin-rumble"
+author = "tellur1an"
+license = "MIT"
+homepage = "https://github.com/tellur1an/typetype-plugin-rumble"
+
+[[versions]]
+version = "0.1.2"

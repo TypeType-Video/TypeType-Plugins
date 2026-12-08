@@ -1,0 +1,11 @@
+id = "com.tellur1an.kick"
+name = "Kick"
+description = "Kick livestreams, VODs, clips, and channels."
+category = "service"
+repository = "https://github.com/tellur1an/typetype-plugin-kick"
+author = "tellur1an"
+license = "MIT"
+homepage = "https://github.com/tellur1an/typetype-plugin-kick"
+
+[[versions]]
+version = "0.1.1"
