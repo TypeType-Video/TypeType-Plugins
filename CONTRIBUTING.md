@@ -19,6 +19,9 @@
    version = "1.0.0"
    ```
 
+   The category is `service` for a plugin that adds a video service, or `account` for a plugin that users turn on
+   for their own account and that receives what they play.
+
    The id is a reversed domain name you control or your GitHub account (`io.github.you.myservice`). The license is
    an SPDX id from the free licenses listed in `tools/build_index.py`.
 
