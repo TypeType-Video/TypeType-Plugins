@@ -12,6 +12,59 @@
       "homepage": "https://github.com/tellur1an/typetype-plugin-kick",
       "versions": [
         {
+          "version": "0.2.0",
+          "api": 1,
+          "wasm": "https://github.com/tellur1an/typetype-plugin-kick/releases/download/v0.2.0/plugin.wasm",
+          "sha256": "6101ef64cda009c6253f1f1ffbe38ef71f6f4b1775a17f2b091dd23a64e3d579",
+          "commit": "e392d3195aab6501b0fb88f92968fc0aaa02bb06",
+          "publishedAt": 1797257979000,
+          "manifest": {
+            "id": "com.tellur1an.kick",
+            "version": "0.2.0",
+            "api": 1,
+            "name": "Kick",
+            "description": "Kick livestreams, VODs, clips, and channels.",
+            "license": "MIT",
+            "homepage": "https://github.com/tellur1an/typetype-plugin-kick",
+            "capabilities": [
+              "search",
+              "video",
+              "channel",
+              "trending"
+            ],
+            "network": {
+              "fetch": [
+                "kick.com",
+                "web.kick.com"
+              ],
+              "media": [
+                "*.kick.com",
+                "*.live-video.net",
+                "*.cloudfront.net"
+              ],
+              "urls": [
+                "kick.com",
+                "www.kick.com"
+              ]
+            },
+            "tests": [
+              {
+                "function": "trending",
+                "input": {},
+                "nonEmpty": true
+              },
+              {
+                "function": "search",
+                "input": {
+                  "query": "xqc"
+                },
+                "nonEmpty": true
+              }
+            ]
+          },
+          "attestation": "https://github.com/tellur1an/typetype-plugin-kick/attestations"
+        },
+        {
           "version": "0.1.1",
           "api": 1,
           "wasm": "https://github.com/tellur1an/typetype-plugin-kick/releases/download/v0.1.1/plugin.wasm",
@@ -66,7 +119,7 @@
         }
       ],
       "icon": {
-        "url": "https://raw.githubusercontent.com/tellur1an/typetype-plugin-kick/2c1327ef48b8b6cc30364dcdde5213a0dbb6c1bd/icon.png",
+        "url": "https://raw.githubusercontent.com/tellur1an/typetype-plugin-kick/e392d3195aab6501b0fb88f92968fc0aaa02bb06/icon.png",
         "sha256": "c981b0c814ac7a9ba1793e4597eb5e19316dc2b751d413a0ca42c1d344c538b0"
       }
     },
@@ -80,6 +133,59 @@
       "license": "MIT",
       "homepage": "https://github.com/tellur1an/typetype-plugin-rumble",
       "versions": [
+        {
+          "version": "0.2.0",
+          "api": 1,
+          "wasm": "https://github.com/tellur1an/typetype-plugin-rumble/releases/download/v0.2.0/plugin.wasm",
+          "sha256": "de60af6c1b7636612f463781734121516998b34b02b0b5bf5ce7baa1630dfb29",
+          "commit": "42bdcb21a0bf759179c3c445a90ca10999168e34",
+          "publishedAt": 1797257972000,
+          "manifest": {
+            "id": "com.tellur1an.rumble",
+            "version": "0.2.0",
+            "api": 1,
+            "name": "Rumble",
+            "description": "Rumble videos, livestreams, channels, and search.",
+            "license": "MIT",
+            "homepage": "https://github.com/tellur1an/typetype-plugin-rumble",
+            "capabilities": [
+              "search",
+              "video",
+              "channel",
+              "trending"
+            ],
+            "network": {
+              "fetch": [
+                "rumble.com"
+              ],
+              "media": [
+                "rumble.com",
+                "*.rumble.com",
+                "*.cdn.rumble.cloud",
+                "*.rumble.cloud"
+              ],
+              "urls": [
+                "rumble.com",
+                "www.rumble.com"
+              ]
+            },
+            "tests": [
+              {
+                "function": "trending",
+                "input": {},
+                "nonEmpty": true
+              },
+              {
+                "function": "search",
+                "input": {
+                  "query": "news"
+                },
+                "nonEmpty": true
+              }
+            ]
+          },
+          "attestation": "https://github.com/tellur1an/typetype-plugin-rumble/attestations"
+        },
         {
           "version": "0.1.2",
           "api": 1,
@@ -135,7 +241,7 @@
         }
       ],
       "icon": {
-        "url": "https://raw.githubusercontent.com/tellur1an/typetype-plugin-rumble/ecf942ecdc640a4ef1ff8fc85ae39687e675513f/icon.png",
+        "url": "https://raw.githubusercontent.com/tellur1an/typetype-plugin-rumble/42bdcb21a0bf759179c3c445a90ca10999168e34/icon.png",
         "sha256": "f0f1fc68affad05a88891a93a58754c884bb7ab92977190357858a28b3eafb39"
       }
     }

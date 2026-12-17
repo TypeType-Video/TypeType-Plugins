@@ -9,3 +9,6 @@ homepage = "https://github.com/tellur1an/typetype-plugin-rumble"
 
 [[versions]]
 version = "0.1.2"
+
+[[versions]]
+version = "0.2.0"
