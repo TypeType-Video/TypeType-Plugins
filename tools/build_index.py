@@ -135,8 +135,9 @@ def build_entry(path: pathlib.Path, tier: str, args, local, base: BaseIndex) -> 
         raise EntryError('versions must list at least one [[versions]] version = "x.y.z"')
     checked = base.releases(tier, e["id"], e["repository"])
     releases = [build_release(e["id"], repo, str(v["version"]), tier, args, local, checked) for v in versions]
-    if e["category"] == "account" and any("playback" not in r["manifest"].get("capabilities", []) for r in releases):
-        raise EntryError("an account plugin must receive playback in every version")
+    if e["category"] == "account" and any(
+            not {"playback", "audio"} & set(r["manifest"].get("capabilities", [])) for r in releases):
+        raise EntryError("an account plugin must receive playback or sound in every version")
     entry["versions"] = sorted(releases, key=lambda r: [int(x) for x in r["version"].split(".")], reverse=True)
     return with_icon(entry, repo, entry["versions"][0]["commit"] or head_commit(repo), e.get("icon"))
 
