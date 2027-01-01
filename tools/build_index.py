@@ -128,13 +128,16 @@ def build_entry(path: pathlib.Path, tier: str, args, local, base: BaseIndex) -> 
         if "link" not in entry:
             raise EntryError("an integration needs a link")
         return with_icon(entry, repo, integration_commit(e["id"], repo, e.get("icon")), e.get("icon"))
-    if e["category"] != "service":
-        raise EntryError("category must be service or integration")
+    if e["category"] not in ("service", "account"):
+        raise EntryError("category must be service, account or integration")
     versions = e.get("versions") or []
     if not versions or not all(isinstance(v, dict) and VERSION_RE.match(str(v.get("version", ""))) for v in versions):
         raise EntryError('versions must list at least one [[versions]] version = "x.y.z"')
     checked = base.releases(tier, e["id"], e["repository"])
     releases = [build_release(e["id"], repo, str(v["version"]), tier, args, local, checked) for v in versions]
+    if e["category"] == "account" and any(
+            not {"playback", "audio"} & set(r["manifest"].get("capabilities", [])) for r in releases):
+        raise EntryError("an account plugin must receive playback or sound in every version")
     entry["versions"] = sorted(releases, key=lambda r: [int(x) for x in r["version"].split(".")], reverse=True)
     return with_icon(entry, repo, entry["versions"][0]["commit"] or head_commit(repo), e.get("icon"))
 

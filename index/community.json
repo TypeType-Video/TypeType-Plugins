@@ -350,6 +350,107 @@
         "url": "https://raw.githubusercontent.com/tellur1an/typetype-plugin-rumble/70a5c6c8d2531df88860603586489305640db1b4/icon.png",
         "sha256": "f0f1fc68affad05a88891a93a58754c884bb7ab92977190357858a28b3eafb39"
       }
+    },
+    {
+      "id": "io.github.priveetee.bleep",
+      "name": "Bleep",
+      "description": "Silences swear words in the videos you play. Needs TypeType 1.25.1 and a Whisper server on your network.",
+      "category": "account",
+      "repository": "https://github.com/Priveetee/TypeType-Plugin-Bleep",
+      "author": "Priveetee",
+      "license": "MIT",
+      "homepage": "https://github.com/Priveetee/TypeType-Plugin-Bleep",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "api": 1,
+          "wasm": "https://github.com/Priveetee/TypeType-Plugin-Bleep/releases/download/v0.1.0/plugin.wasm",
+          "sha256": "3ce1716975bef962416b6d6f8d36c4261ebc4c64fdc01b5850e6336945c81e64",
+          "commit": "5d07f98f05b3a1133fb56eec533e0289eccbf495",
+          "publishedAt": 1798818332000,
+          "manifest": {
+            "id": "io.github.priveetee.bleep",
+            "version": "0.1.0",
+            "api": 1,
+            "name": "Bleep",
+            "description": "Silences swear words in the videos you play. It needs a Whisper server on your network.",
+            "license": "MIT",
+            "capabilities": [
+              "audio"
+            ],
+            "network": {
+              "fetch": null,
+              "media": null,
+              "urls": null,
+              "local": [
+                "setting:service"
+              ]
+            },
+            "settings": [
+              {
+                "key": "service",
+                "label": "Speech service",
+                "description": "Address of a Whisper server with the OpenAI API, such as 192.168.1.20:8000.",
+                "type": "list",
+                "default": []
+              },
+              {
+                "key": "model",
+                "label": "Model",
+                "description": "The name the speech service gives to its model.",
+                "type": "string",
+                "default": "deepdml/faster-whisper-large-v3-turbo-ct2"
+              }
+            ],
+            "account": {
+              "settings": [
+                {
+                  "key": "mild",
+                  "label": "Silence mild words too",
+                  "description": "Words such as merde, con, damn or ass.",
+                  "type": "bool",
+                  "default": true
+                },
+                {
+                  "key": "more",
+                  "label": "More words to silence",
+                  "description": "Separated by commas. End a word with * to match every word that starts like it.",
+                  "type": "string"
+                },
+                {
+                  "key": "keep",
+                  "label": "Words to leave",
+                  "description": "Separated by commas, from the built-in list or close to it.",
+                  "type": "string"
+                },
+                {
+                  "key": "language",
+                  "label": "Language",
+                  "description": "fr or en. Leave it empty to find the language of each video.",
+                  "type": "string"
+                },
+                {
+                  "key": "before",
+                  "label": "Silence before a word (ms)",
+                  "type": "string",
+                  "default": "150"
+                },
+                {
+                  "key": "after",
+                  "label": "Silence after a word (ms)",
+                  "type": "string",
+                  "default": "200"
+                }
+              ]
+            }
+          },
+          "attestation": "https://github.com/Priveetee/TypeType-Plugin-Bleep/attestations"
+        }
+      ],
+      "icon": {
+        "url": "https://raw.githubusercontent.com/Priveetee/TypeType-Plugin-Bleep/5d07f98f05b3a1133fb56eec533e0289eccbf495/icon.png",
+        "sha256": "49b2e9551176f3d4e49a6c27b22a2450fc68bdbf33fca3e60c47cf0a49f45f5e"
+      }
     }
   ]
 }

@@ -1,0 +1,11 @@
+id = "io.github.priveetee.bleep"
+name = "Bleep"
+description = "Silences swear words in the videos you play. Needs TypeType 1.25.1 and a Whisper server on your network."
+category = "account"
+repository = "https://github.com/Priveetee/TypeType-Plugin-Bleep"
+author = "Priveetee"
+license = "MIT"
+homepage = "https://github.com/Priveetee/TypeType-Plugin-Bleep"
+
+[[versions]]
+version = "0.1.0"
