@@ -52,6 +52,7 @@ wants to reach, and runs it in a sandbox. See the TypeType documentation for the
 | --- | --- | --- | --- |
 | Kick | Kick livestreams, VODs, clips, and channels. | 0.3.0 | [tellur1an/typetype-plugin-kick](https://github.com/tellur1an/typetype-plugin-kick) |
 | Rumble | Rumble videos, livestreams, channels, and search. | 0.3.0 | [tellur1an/typetype-plugin-rumble](https://github.com/tellur1an/typetype-plugin-rumble) |
+| Bleep | Silences swear words in the videos you play. Needs TypeType 1.25.1 and a Whisper server on your network. | 0.1.0 | [Priveetee/TypeType-Plugin-Bleep](https://github.com/Priveetee/TypeType-Plugin-Bleep) |
 <!-- plugins:end -->
 
 ## Add your plugin
